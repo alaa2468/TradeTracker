@@ -3,7 +3,9 @@ const { test } = require('node:test');
 const load = require('./helpers/load-service.cjs');
 const kraken = load('services/kraken.ts');
 const markets = load('services/markets.ts');
-const { MarketFeed } = load('services/marketFeed.ts');
+const feedModules = new Map();
+const { MarketFeed } = load('services/marketFeed.ts', feedModules);
+const { MarketDataError } = load('services/binance.ts', feedModules);
 const now = Date.UTC(2026, 10, 4, 14, 30);
 const hour = Math.floor(now / 3600000) * 3600;
 const ticker = (key = 'XXBTZUSD', price = '78000.50') => ({ error: [], result: { [key]: { a: ['78010'], b: ['77990'], c: [price, '0.01'] } } });
@@ -20,6 +22,31 @@ const quote = (price, resource = 'quote') => [{ asset: 'BTC', resource, value: {
 function feed(fetcher, time = () => now, cooldowns = { binance: 0, kraken: 0 }) {
   return new MarketFeed(() => {}, fetcher, time, cooldowns);
 }
+
+test('a failed refresh preserves market data and its error until a refresh completes', async () => {
+  let time = now;
+  let fetchResult = async () => quote(100);
+  const f = feed(() => fetchResult(), () => time);
+  const snapshot = () => f.state.snapshots.binance;
+  await f.setActive(true);
+
+  fetchResult = async () => { throw new MarketDataError('Backend rate limit', now + 1000); };
+  await f.refresh();
+  assert.equal(snapshot().error, 'Backend rate limit');
+  assert.equal(snapshot().data.BTC.quote.price, 100);
+  assert.equal(snapshot().retryAt, now + 1000);
+
+  time += 1000;
+  let finish;
+  fetchResult = () => new Promise(resolve => { finish = resolve; });
+  const refresh = f.refresh();
+  assert.equal(snapshot().loading, true);
+  assert.equal(snapshot().error, 'Backend rate limit');
+  finish(quote(200));
+  await refresh;
+  assert.equal(snapshot().error, '');
+  assert.equal(snapshot().data.BTC.quote.price, 200);
+});
 
 test('Kraken ticker reads the last trade rather than bid/ask, and recognizes exact pair aliases', () => {
   for (const key of ['XXBTZUSD', 'XBTUSD', 'BTCUSD', 'BTC/USD']) {

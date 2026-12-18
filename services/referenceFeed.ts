@@ -1,4 +1,5 @@
 import { fetchReferenceMarket, type ReferenceOptions, type ReferencePair, type ReferenceSnapshot } from './referenceMarkets';
+import { MarketDataError } from './binance';
 
 export interface ReferenceFeedState extends ReferenceSnapshot { pair: ReferencePair; loading: boolean; retryAt: number }
 // Screen-memory caches retain real observations through category switches. No SQLite migrations.
@@ -49,7 +50,9 @@ export class ReferenceFeed {
     } catch (error) {
       if (generation !== this.generation || controller.signal.aborted) return;
       const message = error instanceof Error ? error.message : 'Market data is unavailable.';
-      this.emit({ ...this.state, loading: false, quoteError: message, historyError: message });
+      if (error instanceof MarketDataError) cooldowns[host] = Math.max(cooldowns[host], error.retryAt ?? 0);
+      this.emit({ ...this.state, loading: false, quoteError: message, historyError: message,
+        retryAt: Math.max(localCooldown, cooldowns[host]) });
     } finally { if (generation === this.generation) this.controller = undefined; }
   }
 }

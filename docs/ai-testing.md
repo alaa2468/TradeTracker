@@ -1,5 +1,7 @@
 # Genuine online AI: free setup and mobile testing
 
+For the local Express backend, use the [Express run and demo guide](express-backend.md). This page records the legacy Cloudflare setup.
+
 ## What is implemented, and what is not yet activated
 
 The app now has a manual **Analyze Market** panel for Binance BTC/USDT and ETH/USDT, Kraken BTC/USD and ETH/USD, and all four Forex pairs. The backend fetches its own historical market data, computes RSI(14), SMA(20/50), EMA(20/50), and MACD(12,26,9), then requests a genuine hosted language-model response. BUY, SELL and WAIT are model-generated hypothetical research proposals. No predefined-rule recommendation or sample model response is used in the running app.
@@ -35,7 +37,7 @@ No free service promises permanent availability or unlimited capacity. We cannot
 These commands run from the TradeTrack root folder:
 
 ```sh
-cd /Users/alaa/Documents/Student/MSA/TradeTrack
+cd "$(git rev-parse --show-toplevel)"
 npx --yes wrangler@4 login
 npx --yes wrangler@4 deploy --config backend/wrangler.jsonc
 ```

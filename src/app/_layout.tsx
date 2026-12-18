@@ -2,9 +2,9 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
-import { initDatabase } from '@/db/database';
+import { AccountGate } from '@/components/AccountGate';
 import 'react-native-reanimated';
 
 import { JournalProvider } from '@/hooks/JournalProvider';
@@ -23,37 +23,25 @@ export const unstable_settings = {
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [databaseReady, setDatabaseReady] = useState(false);
-  const [databaseError, setDatabaseError] = useState<Error | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    initDatabase().then(() => {
-      if (active) setDatabaseReady(true);
-    }).catch((cause: unknown) => {
-      if (active) setDatabaseError(cause instanceof Error ? cause : new Error(String(cause)));
-    });
-    return () => { active = false; };
-  }, []);
   const [loaded, error] = useFonts({
     SpaceMono: require('../../assets/fonts/SpaceMono-Regular.ttf'),
   });
 
   // Expo Router uses Error Boundaries to catch errors in the navigation tree.
   useEffect(() => {
-    if (error || databaseError) {
+    if (error) {
       void SplashScreen.hideAsync();
-      throw error || databaseError;
+      throw error;
     }
-  }, [error, databaseError]);
+  }, [error]);
 
   useEffect(() => {
-    if (loaded && databaseReady) {
+    if (loaded) {
       SplashScreen.hideAsync();
     }
-  }, [loaded, databaseReady]);
+  }, [loaded]);
 
-  if (!loaded || !databaseReady) {
+  if (!loaded) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0d1117', gap: 12 }}>
         <ActivityIndicator color="#58a6ff" size="large" />
@@ -62,7 +50,7 @@ export default function RootLayout() {
     );
   }
 
-  return <RootLayoutNav />;
+  return <AccountGate><RootLayoutNav /></AccountGate>;
 }
 
 function RootLayoutNav() {

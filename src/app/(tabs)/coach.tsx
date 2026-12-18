@@ -3,7 +3,7 @@ import { ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { ActiveCoachingCard, CheckInForm } from '@/components/CoachUI';
 import { Button, ui } from '@/components/TradingUI';
-import { saveCoachPreferences, savePostSessionCheckIn } from '@/db/database';
+import { saveCoachPreferences, savePostSessionCheckIn } from '@/db/journal';
 import { useTrades } from '@/hooks/useTrades';
 import { useNow } from '@/hooks/useNow';
 import { DEFAULT_COACH_PREFERENCES, weeklyInsights, type CoachPreferences } from '@/utils/coach';
@@ -54,7 +54,7 @@ export default function TradingPsychologyCoachScreen() {
     <View style={[ui.card, { borderLeftWidth: 4, borderLeftColor: '#58a6ff' }]}>
       <Text style={ui.title}>Trading Psychology Coach</Text>
       <Text style={ui.text}>Build awareness of your feelings, habits, and discipline.</Text>
-      <Text style={ui.muted}>Offline, rule-based coaching using your journal and check-ins. No AI model or external service is used. Your coaching data stays in this app’s SQLite database.</Text>
+      <Text style={ui.muted}>Rules run on your device using journal entries and check-ins saved to your TradeTrack account. Coaching data is never sent to Groq.</Text>
       <Text style={ui.muted}>Reflection and habit support only. No investment or buy/sell recommendations.</Text>
     </View>
     {loading ? <Text style={ui.muted}>Loading your coaching data…</Text> : mode === 'demo' ? <View style={ui.card}>

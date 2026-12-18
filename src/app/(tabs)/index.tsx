@@ -1,8 +1,9 @@
+import { signOut } from '@/services/account';
 import { useTrades } from '@/hooks/useTrades';
 import { localDateKey } from '@/utils/trades';
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { resetToDemoTrades } from '@/db/database';
+import { resetToDemoTrades } from '@/db/journal';
 import { router } from 'expo-router';
 import { useNow } from '@/hooks/useNow';
 import { Button, DataSourceSwitch, PnlChart } from '@/components/TradingUI';
@@ -27,7 +28,7 @@ export default function HomeScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
-      <View style={{ marginBottom: 14 }}><DataSourceSwitch /></View>
+      <View style={{ marginBottom: 14 }}><DataSourceSwitch /><Button title="Sign out" secondary onPress={signOut} /></View>
       <View style={[styles.sectionCard, { gap: 8 }]}>
         <Text style={styles.sectionTitle}>AI Trading Agent</Text>
         <Text style={styles.goalText}>Explore Binance (USDT) and Kraken (USD) market snapshots and hourly price history.</Text>

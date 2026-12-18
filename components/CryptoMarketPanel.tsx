@@ -42,7 +42,7 @@ export default function CryptoMarketPanel() {
       {error ? <Text accessibilityRole="alert" style={ui.red}>{error}</Text> : null}
       {MARKET_ASSETS.map(symbol => {
         const pair = data[symbol];
-        const stale = marketIsStale(pair.quote?.fetchedAt, now, pair.quoteError);
+        const stale = marketIsStale(pair.quote?.fetchedAt, now, error || pair.quoteError);
         return <View key={symbol} style={{ paddingVertical: 10, gap: 6 }}>
           <Text style={ui.title}>{pairLabel(exchange, symbol)}</Text>
           <Text style={ui.value}>{pair.quote ? `${marketPrice(pair.quote.price)} ${details.currency}` : 'Price unavailable'}</Text>
@@ -51,7 +51,7 @@ export default function CryptoMarketPanel() {
           {pair.quoteError ? <Text accessibilityRole="alert" style={ui.red}>{pair.quoteError}</Text> : null}
         </View>;
       })}
-      <Text style={ui.muted}>Prices are quoted in {details.currency}. “Last fetched” is the device receipt time, not the exchange trade time. Failed updates keep the last successful snapshot; check its age before using it.</Text>
+      <Text style={ui.muted}>Prices are quoted in {details.currency}. “Last fetched” is when TradeTrack retrieved the exchange snapshot. Failed updates keep the last successful snapshot; check its age before using it.</Text>
     </View>
     <View style={ui.card}>
       <Text style={ui.title}>Hourly market chart</Text>
@@ -61,12 +61,12 @@ export default function CryptoMarketPanel() {
       <Text style={ui.text}>{pairLabel(exchange, selected)} · hourly closes in {details.currency}</Text>
       {history ? <>
         <Text style={ui.muted}>Chart fetched: {new Date(history.fetchedAt).toLocaleString()}</Text>
-        {marketIsStale(history.fetchedAt, now, data[selected].historyError) && <Text style={ui.red}>Stale chart — last successful history.</Text>}
+        {marketIsStale(history.fetchedAt, now, error || data[selected].historyError) && <Text style={ui.red}>Stale chart — last successful history.</Text>}
         <MarketChart history={history} currency={details.currency} />
       </> : <Text style={ui.muted}>{loading ? 'Loading hourly price history…' : 'No price history is available. Use Refresh to retry.'}</Text>}
       {data[selected].historyError ? <Text accessibilityRole="alert" style={ui.red}>{data[selected].historyError}</Text> : null}
     </View>
-    {exchange === 'kraken' && <AnalysisPanel key={`${exchange}:${selected}`} market={{ source: exchange, pair: pairLabel(exchange, selected) }} />}
+    <AnalysisPanel key={`${exchange}:${selected}`} market={{ source: exchange, pair: pairLabel(exchange, selected) }} />
     <Text style={ui.muted}>Source: {details.name}’s official public Spot market-data API at {details.host}. No API keys are required. If requests fail, check your connection and retry; regional or service restrictions may also prevent access.</Text>
   </ScrollView>;
 }

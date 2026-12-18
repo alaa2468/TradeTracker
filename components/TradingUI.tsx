@@ -1,7 +1,7 @@
 import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { router } from 'expo-router';
-import type { Trade, TradingSession } from '@/db/database';
+import type { Trade, TradingSession } from '@/db/journal';
 import { useJournalData } from '@/hooks/JournalProvider';
 import { duration, money, sessionSeconds, summarize, tradeSessionLabel, tradeTime } from '@/utils/statistics';
 

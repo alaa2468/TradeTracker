@@ -8,6 +8,7 @@
       ]
     }
   },
+  "exclude": ["TradeTrack", "backend/src"],
   "include": [
     "**/*.ts",
     "**/*.tsx",

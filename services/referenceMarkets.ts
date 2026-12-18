@@ -1,6 +1,7 @@
 // Provenance-aware observations for display and future analysis.
 // Daily averages/reference rates are not OHLC candles.
 import { MarketDataError, retryDeadline } from './binance';
+import { backendOrigin } from './backendOrigin';
 
 export const FOREX_PAIRS = ['EUR/USD', 'USD/EUR', 'GBP/USD', 'USD/JPY'] as const;
 export type ReferencePair = typeof FOREX_PAIRS[number] | 'XAU/USD';
@@ -18,6 +19,7 @@ export interface ReferenceResult extends ReferenceSnapshot { retryAt: number; qu
 export interface ReferenceOptions {
   signal?: AbortSignal; fetcher?: typeof fetch; now?: () => number; timeoutMs?: number;
   backendUrl?: string; previous?: ReferenceSnapshot;
+  loadGoldHistory?: () => Promise<ReferenceHistory>;
 }
 export function pairMetadata(pair: ReferencePair) {
   return {
@@ -128,12 +130,12 @@ export async function fetchReferenceMarket(pair: ReferencePair, options: Referen
         }
         let url = `${forexUrl}&from=${start}&to=${end}`;
         if (pair === 'XAU/USD') {
-          if (!options.backendUrl) throw new Error('Daily Gold averages need the optional free backend. Spot prices are available without setup. See docs/market-testing.md.');
-          const backend = new URL(options.backendUrl);
-          if (backend.protocol !== 'https:' || backend.username || backend.password || backend.search || backend.hash || backend.pathname !== '/') {
-            throw new Error('Gold history backend must be an HTTPS origin without credentials, a path, or query parameters.');
+          if (options.loadGoldHistory) {
+            result.history = await options.loadGoldHistory();
+            return;
           }
-          url = `${backend.origin}/v1/gold/history`;
+          if (!options.backendUrl) throw new Error('Daily Gold averages need the optional free backend. Spot prices are available without setup. See docs/market-testing.md.');
+          url = `${backendOrigin(options.backendUrl)}/v1/gold/history`;
         }
         const payload = await requestPublicJson(url, options);
         const points = pair === 'XAU/USD' ? parseGoldHistory(payload) : parseForex(payload, pair);

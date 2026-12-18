@@ -1,0 +1,88 @@
+name: tradetrack
+x-common: &common
+  restart: unless-stopped
+  logging:
+    driver: local
+    options:
+      max-size: "10m"
+      max-file: "3"
+services:
+  db:
+    <<: *common
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: tradetrack
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a unique admin password}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set a unique application password}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/init.sql:/docker-entrypoint-initdb.d/01-role.sql:ro
+    networks: [private]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "tradetrack"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+  api:
+    <<: *common
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "3001"
+      TRUST_PROXY: "1"
+      PGHOST: db
+      PGUSER: tradetrack
+      PGDATABASE: tradetrack
+      PGPASSWORD: ${APP_DB_PASSWORD:?Set a unique application password}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      AI_FREE_TIER_CONFIRMED: ${AI_FREE_TIER_CONFIRMED:-false}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      AI_ACCESS_CODE: ${AI_ACCESS_CODE:-}
+      GOLD_API_KEY: ${GOLD_API_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [private, edge]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    stop_grace_period: 55s
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/ready',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+  proxy:
+    <<: *common
+    image: caddy:2-alpine
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?Set the public API hostname}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [edge]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+networks:
+  private:
+    internal: true
+  edge:
+volumes:
+  pgdata:
+  caddydata:
+  caddyconfig:

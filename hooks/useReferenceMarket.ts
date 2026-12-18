@@ -1,14 +1,19 @@
+import { configuredBackend } from '@/services/configuredBackend';
 import { useCallback, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { ReferenceFeed, type ReferenceFeedState } from '@/services/referenceFeed';
+import { fetchBackendReference } from '@/services/marketBackendClient';
 import type { ReferencePair } from '@/services/referenceMarkets';
 
 export function useReferenceMarket(initialPair: ReferencePair) {
   const [state, setState] = useState<ReferenceFeedState>({ pair: initialPair, loading: false, retryAt: 0 });
-  const [feed] = useState(() => new ReferenceFeed(initialPair, setState, {
-    backendUrl: process.env.EXPO_PUBLIC_MARKET_BACKEND_URL,
-  }));
+  const [feed] = useState(() => {
+    const backendUrl = configuredBackend();
+    return new ReferenceFeed(initialPair, setState, {}, backendUrl
+      ? (pair, options) => fetchBackendReference(backendUrl, pair, options?.signal)
+      : undefined);
+  });
   useFocusEffect(useCallback(() => {
     let timer: ReturnType<typeof setInterval> | undefined;
     const update = (active: boolean) => {

@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { FlatList, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { deleteTradeById, type Trade } from '@/db/database';
+import { deleteTradeById, type Trade } from '@/db/journal';
 import { useTrades } from '@/hooks/useTrades';
 import { Button, DataSourceSwitch, TradeSummary, ui } from '@/components/TradingUI';
 import { TradeEditor } from '@/components/TradeEditor';

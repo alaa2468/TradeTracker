@@ -26,4 +26,36 @@ yarn-error.log*
 /android/
 backend/.wrangler/
 backend/.dev.vars*
+/backend/.data/
 /TradeTrack.zip
+
+*.dump
+/backups/
+/tradetrack-server.tar.gz
+
+/api*/bin/
+/api*/obj/
+/.tradetrack/
+
+# Local copy of the original project and exported build artifacts
+/TradeTrack/
+*.apk
+*.aab
+*.ipa
+*.tar.gz
+*.zip
+
+# Local credentials, SQL Server files, SQLite journals and backups
+*.env
+*.pfx
+*.snk
+*.mdf
+*.ndf
+*.ldf
+*.bak
+*.bacpac
+*.sqlite*
+*.db-journal
+*.db3
+**/appsettings.Local.json
+**/secrets.json

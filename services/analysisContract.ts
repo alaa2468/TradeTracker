@@ -31,8 +31,8 @@ function texts(value: unknown): value is string[] { return Array.isArray(value) 
 export function parseModelProposal(value: unknown): ModelProposal {
   const row = record(value);
   const keys = ['action', 'explanation', 'conflictingSignals', 'uncertainty', 'uncertaintyExplanation', 'risks'];
-  if (Object.keys(row).some(k => !keys.includes(k)) || !['BUY', 'SELL', 'WAIT'].includes(String(row.action))
-    || !text(row.explanation) || !texts(row.conflictingSignals) || !['medium', 'high'].includes(String(row.uncertainty))
+  if (Object.keys(row).some(k => !keys.includes(k)) || typeof row.action !== 'string' || !['BUY', 'SELL', 'WAIT'].includes(row.action)
+    || !text(row.explanation) || !texts(row.conflictingSignals) || typeof row.uncertainty !== 'string' || !['medium', 'high'].includes(row.uncertainty)
     || !text(row.uncertaintyExplanation) || !texts(row.risks)) throw new Error('AI returned an invalid proposal. No recommendation is available.');
   return row as unknown as ModelProposal;
 }

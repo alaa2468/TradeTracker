@@ -2,7 +2,7 @@ import { ActiveCoachingCard, CheckInForm } from '@/components/CoachUI';
 import React, { useRef, useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { endSession, startSession, savePostSessionCheckIn, type CheckInInput } from '@/db/database';
+import { endSession, startSession, savePostSessionCheckIn, type CheckInInput } from '@/db/journal';
 import { useTrades } from '@/hooks/useTrades';
 import { useNow } from '@/hooks/useNow';
 import { Button, Metrics, SessionCard, ui } from '@/components/TradingUI';

@@ -1,4 +1,36 @@
-# Presentation readiness — 8 November 2026
+> **Archived Express and PostgreSQL walkthrough.** For the current ASP.NET Core project use [the presentation guide](TradeTrack.md).
+
+# TradeTrack university demo on this Mac
+
+From the repository root, run each command in its own terminal. Wait for PostgreSQL to accept connections, then for Express to listen, then for Expo to show the browser address.
+
+1. `npm run demo:db` starts PostgreSQL 17 on a private Unix socket. The first run installs a macOS binary if absent and initializes the local cluster.
+2. `npm run demo:api` builds Express, prepares the demo database, applies migrations and starts the API. Open [health](http://127.0.0.1:3101/health) to check provider configuration. Run `curl -i http://127.0.0.1:3101/ready` to check storage. Expect HTTP 204.
+3. `npm run demo:web` starts Expo with the local API address. Expo's offline flag skips CLI network checks. Market and AI requests still use the internet.
+4. `open -a "Google Chrome" http://localhost:8181` opens the demo. Use a single normal tab and the same address each time. Browser storage is tied to the origin and browser profile.
+
+Use this demo API alone for analysis. A separate development backend using JSON files cannot track simultaneous calls to the same Groq account. The demo reads earlier local quota information on startup. It keeps its own data in PostgreSQL under the ignored `backend/.data/demo` directory. Do not copy this cluster into a release. Stop Expo, Express and then PostgreSQL with Control-C in their terminals. Repeat these commands to restart. For a fresh checkout install dependencies with `npm ci` and `npm --prefix backend ci` first and configure the ignored `backend/.env` as described in the [Express guide](express-backend.md).
+
+## Suggested walkthrough
+
+1. On Dashboard choose **Demo examples** for 30 sample records. Open Journal and Analytics. Point out the win rate and profit or loss. Switch back to **My trades**.
+2. Start a session and optionally record a mood check-in. Log a fictional entry with entry price 100, exit price 112, size 1 and profit 12. Refresh Journal to show that SQLite kept it. End the session and open Coach to explain how habits are tracked.
+3. From Dashboard open **AI Trading Agent**. Show a crypto snapshot, then **Forex → EUR/USD**. These are daily reference rates. If eligible, enter the separate demo access code privately, confirm the age requirement and select Analyze Market. Never show the environment file or enter a provider key. A cached result is identified on screen. Show the observation date and indicators. No orders are sent.
+4. If the network fails, use the local examples, analytics and coach. Gold spot works without a key. Gold history requires a separate key, and gold AI analysis is disabled because the available history is insufficient.
+
+## Short presentation script
+
+“TradeTrack is a trading journal. SQLite stores my trades, sessions and reflections in this browser or on my phone, so I can use the journal without contacting the server. The app asks our Express API for market data over HTTP and receives JSON. Express gets prices from external providers and keeps short-lived snapshots in memory. For analysis it calculates indicators from market history, asks Groq for an educational proposal and validates the response. The Groq key stays on the server. PostgreSQL saves analysis history, cached proposals and usage limits across restarts. Reusing an unexpired proposal saves a model call. TradeTrack does not execute trades. Accounts, cross-device journal sync and a live public deployment remain future work.”
+
+## Rehearsal checks
+
+Run `npm test`, `npx expo lint` and `npx tsc --noEmit`. With the demo PostgreSQL process running, `npm run demo:test` runs the backend suite against a separate test database. Check the projector, network, code entry and text size in person before presenting.
+
+---
+
+# Legacy Cloudflare presentation checks — 8 November 2026
+
+For the current MSA presentation, follow the [local Express run and demo guide](express-backend.md). This page records the earlier Worker and APK setup.
 
 ## Changes deployed
 

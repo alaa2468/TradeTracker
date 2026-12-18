@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { insertTrade, updateTrade, type Trade, type TradeInput } from '@/db/database';
+import { insertTrade, updateTrade, type Trade, type TradeInput } from '@/db/journal';
 import { localDateKey, parsePnl } from '@/utils/trades';
 import { localDateTime, parseLocalDateTime, tradeSessionLabel } from '@/utils/statistics';
 import { Button, ui } from './TradingUI';

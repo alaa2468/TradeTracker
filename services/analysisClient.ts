@@ -1,30 +1,33 @@
 import { parseAnalysisProposal, record, type AnalysisMarket, type AnalysisProposal } from './analysisContract';
+import { backendOrigin } from './backendOrigin';
+import { retryDeadline } from './binance';
 
 export class AnalysisRequestError extends Error {
   constructor(message: string, readonly retryAt = 0) { super(message); }
 }
 export interface AnalysisState { loading: boolean; proposal?: AnalysisProposal; error?: string; retryAt: number; cached?: boolean }
-export async function requestAnalysis(market: AnalysisMarket, accessCode: string, backendUrl: string | undefined,
+export async function requestAnalysis(market: AnalysisMarket, token: string, backendUrl: string | undefined,
   signal: AbortSignal, fetcher = fetch): Promise<{ proposal: AnalysisProposal; cached: boolean }> {
-  if (!backendUrl) throw new AnalysisRequestError('Analysis Unavailable: set up the free online backend first. See docs/ai-testing.md.');
-  let origin: URL;
-  try { origin = new URL(backendUrl); } catch { throw new AnalysisRequestError('Analysis backend URL is invalid.'); }
-  if (origin.protocol !== 'https:' || origin.pathname !== '/' || origin.username || origin.password || origin.search || origin.hash) {
-    throw new AnalysisRequestError('Analysis backend must be an HTTPS origin without a path or credentials.');
-  }
-  if (accessCode.length < 24 || accessCode.length > 128) throw new AnalysisRequestError('Enter the project’s demo access code (24–128 characters), never a model or exchange API key.');
-  const response = await fetcher(`${origin.origin}/v1/analysis`, { method: 'POST', credentials: 'omit', cache: 'no-store', signal,
-    headers: { Authorization: `Bearer ${accessCode}`, 'Content-Type': 'application/json' }, body: JSON.stringify(market) });
-  const payload = record(await response.json());
+  if (!backendUrl) throw new AnalysisRequestError('Analysis Unavailable: configure the TradeTrack API URL first.');
+  let origin: string;
+  try { origin = backendOrigin(backendUrl); }
+  catch { throw new AnalysisRequestError('Use an HTTPS or local Wi-Fi HTTP backend origin without a path or credentials.'); }
+  if (token.length < 24 || token.length > 4096) throw new AnalysisRequestError('Please sign in again.');
+  const response = await fetcher(`${origin}/v1/analysis`, { method: 'POST', credentials: 'omit', cache: 'no-store', signal,
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(market) });
   if (!response.ok) {
-    let retryAt = 0;
-    if (response.status === 429) {
-      const raw = response.headers.get('Retry-After'), now = Date.now();
-      const delay = raw !== null && /^\d+(?:\.\d+)?$/.test(raw) ? Number(raw) * 1000 : Date.parse(raw ?? '') - now;
-      retryAt = now + (Number.isFinite(delay) ? Math.max(1000, delay) : 60000);
+    const retryAt = response.status === 429 ? retryDeadline(response.headers.get('Retry-After'), Date.now()) : 0;
+    let message = retryAt ? 'Analysis Unavailable: the backend is rate limiting requests.'
+      : 'Analysis Unavailable: the backend could not complete the request.';
+    try {
+      const { error } = record(await response.json());
+      if (typeof error === 'string' && error.trim() && error.length <= 600) message = error;
+    } catch (error) {
+      if (signal.aborted) throw error;
     }
-    throw new AnalysisRequestError(typeof payload.error === 'string' && payload.error.length <= 600 ? payload.error : 'Analysis Unavailable: the backend could not complete the request.', retryAt);
+    throw new AnalysisRequestError(message, retryAt);
   }
+  const payload = record(await response.json());
   if (typeof payload.cached !== 'boolean') throw new AnalysisRequestError('Analysis response is invalid.');
   return { proposal: parseAnalysisProposal(payload.proposal, market), cached: payload.cached };
 }
@@ -40,7 +43,7 @@ export class AnalysisFeed {
     this.active = active;
     if (!active) { this.epoch++; this.controller?.abort(); this.controller = undefined; this.emit({ ...this.state, loading: false }); }
   }
-  async analyze(accessCode: string) {
+  async analyze(token: string) {
     if (!this.active || this.state.loading || this.state.retryAt > Date.now()) return;
     const epoch = ++this.epoch, controller = new AbortController(); this.controller = controller;
     this.emit({ loading: true, retryAt: 0 });
@@ -50,7 +53,7 @@ export class AnalysisFeed {
       this.emit({ loading: false, retryAt: 0, error: 'Analysis Unavailable: request timed out. Try again later.' });
     }, 45000);
     try {
-      const result = await this.load(this.market, accessCode, this.backendUrl, controller.signal);
+      const result = await this.load(this.market, token, this.backendUrl, controller.signal);
       if (this.epoch !== epoch || controller.signal.aborted) return;
       this.emit({ loading: false, retryAt: Date.now() + 10000, ...result });
     } catch (error) {

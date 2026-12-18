@@ -1,24 +1,23 @@
+import { currentToken } from '@/services/account';
+import { configuredBackend } from '@/services/configuredBackend';
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, AppState, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, AppState, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { AnalysisFeed, type AnalysisState } from '@/services/analysisClient';
 import type { AnalysisMarket } from '@/services/analysisContract';
 import { useNow } from '@/hooks/useNow';
 import { Button, ui } from './TradingUI';
 
-// Demo authentication only, held in memory. Never persist or bundle a provider key.
-let sessionCode = '';
 const number = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 6 });
 export function AnalysisPanel({ market }: { market: AnalysisMarket }) {
-  const [accessCode, setAccessCode] = useState(sessionCode);
   const [adult, setAdult] = useState(false);
   const [state, setState] = useState<AnalysisState>({ loading: false, retryAt: 0 });
-  const [feed] = useState(() => new AnalysisFeed(market, setState, process.env.EXPO_PUBLIC_MARKET_BACKEND_URL));
+  const [feed] = useState(() => new AnalysisFeed(market, setState, configuredBackend()));
   const now = useNow();
   useFocusEffect(useCallback(() => {
     const update = (active: boolean) => {
       feed.setActive(active);
-      if (!active) { sessionCode = ''; setAccessCode(''); setAdult(false); }
+      if (!active) { setAdult(false); }
     };
     update(AppState.currentState === 'active');
     const listener = AppState.addEventListener('change', value => update(value === 'active'));
@@ -32,18 +31,13 @@ export function AnalysisPanel({ market }: { market: AnalysisMarket }) {
     <Text style={ui.title}>Online AI analysis · {market.pair}</Text>
     <Text style={ui.muted}>Experimental educational proposals only. AI can be wrong; this is not personal investment advice. No orders can be placed and no profit is guaranteed.</Text>
     {market.source === 'gold' ? <Text accessibilityRole="alert" style={ui.text}>Analysis Unavailable: the current Gold history provides too few daily averages for the required indicators. Spot and historical display remain available.</Text> : <>
-      <Text style={ui.text}>Demo access code</Text>
-      <TextInput accessibilityLabel="Demo analysis access code" style={ui.input} secureTextEntry autoCapitalize="none" autoCorrect={false}
-        value={accessCode} maxLength={128} placeholder="Ask the project owner for the demo code" placeholderTextColor="#8b949e"
-        onChangeText={value => { setAccessCode(value); sessionCode = value; }} />
-      <Text style={ui.muted}>Use the demo access code, never a Gemini, Groq, Binance or Kraken API key. The code stays in app memory and clears when the app backgrounds.</Text>
       <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: adult }} style={[ui.button, ui.secondary]} onPress={() => setAdult(!adult)}>
         <Text style={ui.buttonText}>{adult ? '✓ ' : ''}I am 18 or older</Text>
       </TouchableOpacity>
       <Button title={state.loading ? 'Analyzing…' : 'Analyze Market'} disabled={!adult || state.loading || seconds > 0}
-        onPress={() => void feed.analyze(accessCode)} />
+        onPress={() => void feed.analyze(currentToken())} />
       {state.loading && <><ActivityIndicator accessibilityLabel="Requesting online AI analysis" color="#58a6ff" /><Text style={ui.muted}>Fetching server-verified history, calculating indicators, and contacting the AI model…</Text></>}
-      {seconds > 0 && <Text style={ui.muted}>Retry available in {seconds} seconds. Quotas are shared across the university demo.</Text>}
+      {seconds > 0 && <Text style={ui.muted}>Retry available in {seconds} seconds. Daily limits apply per account.</Text>}
       {state.error && <Text accessibilityRole="alert" style={ui.red}>{state.error}</Text>}
       {expired && <Text accessibilityRole="alert" style={ui.red}>Analysis Unavailable: this proposal has expired. Analyze again.</Text>}
       {proposal && !expired && <View style={{ gap: 8 }}>
@@ -60,8 +54,8 @@ export function AnalysisPanel({ market }: { market: AnalysisMarket }) {
         <Text style={ui.text}>SMA(20 / 50): {number(proposal.indicators.sma20)} / {number(proposal.indicators.sma50)}</Text>
         <Text style={ui.text}>EMA(20 / 50): {number(proposal.indicators.ema20)} / {number(proposal.indicators.ema50)}</Text>
         <Text style={ui.text}>MACD(12,26,9): {number(proposal.indicators.macd.line)} · Signal: {number(proposal.indicators.macd.signal)} · Histogram: {number(proposal.indicators.macd.histogram)}</Text>
-        <Text style={ui.muted}>Indicators are server-calculated. The AI narrative may still contain errors. Daily reference-rate indicators are not hourly trading signals.</Text>
-        <Text style={ui.title}>AI explanation</Text><Text style={ui.text}>{proposal.explanation}</Text>
+        <Text style={ui.muted}>Indicators are server-calculated. The model chooses the action. The server explains the indicators. Daily reference-rate indicators are not hourly trading signals.</Text>
+        <Text style={ui.title}>Indicator explanation</Text><Text style={ui.text}>{proposal.explanation}</Text>
         <Text style={ui.title}>Conflicting signals</Text>{proposal.conflictingSignals.map((value, i) => <Text key={i} style={ui.text}>• {value}</Text>)}
         <Text style={ui.title}>Uncertainty: {proposal.uncertainty}</Text><Text style={ui.text}>{proposal.uncertaintyExplanation}</Text>
         <Text style={ui.title}>Risks</Text>{proposal.risks.map((value, i) => <Text key={i} style={ui.text}>• {value}</Text>)}

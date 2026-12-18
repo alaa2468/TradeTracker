@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
-import { type CheckInInput, saveCoachSessionState } from '@/db/database';
+import { type CheckInInput, saveCoachSessionState } from '@/db/journal';
 import { useJournalData } from '@/hooks/JournalProvider';
 import { useNow } from '@/hooks/useNow';
 import { MOODS, sessionSignals, type Mood } from '@/utils/coach';

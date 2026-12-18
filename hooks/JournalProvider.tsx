@@ -1,7 +1,8 @@
 import { DEFAULT_COACH_PREFERENCES, type CoachPreferences } from '@/utils/coach';
-import { getAllTrades, getSessions, getCheckIns, getCoachPreferences, getCoachSessionStates, type SessionCheckIn, type CoachSessionState, type Trade, type TradingSession } from '@/db/database';
+import { journal, type SessionCheckIn, type CoachSessionState, type Trade, type TradingSession } from '@/db/journal';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { signOut } from '@/services/account';
+import { AppState, Button, Text, View } from 'react-native';
 
 type DataMode = 'real' | 'demo';
 interface JournalData {
@@ -33,7 +34,7 @@ export function JournalProvider({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(async () => {
     const current = ++request.current;
     try {
-      const [nextTrades, nextSessions, nextCheckIns, nextPreferences, nextStates] = await Promise.all([getAllTrades(), getSessions(), getCheckIns(), getCoachPreferences(), getCoachSessionStates()]);
+      const { trades: nextTrades, sessions: nextSessions, checkIns: nextCheckIns, preferences: nextPreferences, states: nextStates } = await journal();
       if (current === request.current) {
         setRows(nextTrades);
         setSessions(nextSessions);
@@ -54,7 +55,10 @@ export function JournalProvider({ children }: { children: React.ReactNode }) {
     });
     return () => { request.current++; listener.remove(); };
   }, [refresh]);
-  if (error) throw error;
+  if (error) return <View style={{ flex: 1, backgroundColor: '#0d1117', padding: 24, justifyContent: 'center' }}>
+    <Text style={{ color: '#f0f6fc' }}>Could not load your journal. {error.message}</Text>
+    <Button title="Retry" onPress={refresh} /><Button title="Sign out" onPress={signOut} />
+  </View>;
   return <JournalContext.Provider value={{ trades: rows.filter(t => mode === 'real' ? !t.isDemo : !!t.isDemo),
     sessions, checkIns, coachPreferences, coachStates, mode, setMode, refresh, loading }}>{children}</JournalContext.Provider>;
 }

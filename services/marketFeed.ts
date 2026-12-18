@@ -1,5 +1,6 @@
 import { emptyExchangeData, EXCHANGES, fetchExchangeData, mergeExchangeResults,
   type ExchangeData, type MarketExchange } from './markets';
+import { MarketDataError } from './binance';
 
 export interface ExchangeSnapshot { data: ExchangeData; loading: boolean; error: string; retryAt: number }
 export interface MarketFeedState { exchange: MarketExchange; snapshots: Record<MarketExchange, ExchangeSnapshot> }
@@ -53,14 +54,21 @@ export class MarketFeed {
     const controller = new AbortController();
     this.controller = controller;
     const generation = ++this.generation;
-    this.update(exchange, { loading: true, error: '' });
+    this.update(exchange, { loading: true });
     try {
       const results = await this.fetcher(exchange, { signal: controller.signal });
       if (controller.signal.aborted || generation !== this.generation) return;
       this.cooldowns[exchange] = Math.max(0, ...results.map(r => 'error' in r ? r.retryAt ?? 0 : 0));
-      this.update(exchange, { data: mergeExchangeResults(this.state.snapshots[exchange].data, results), retryAt: this.cooldowns[exchange] });
-    } catch {
-      if (!controller.signal.aborted && generation === this.generation) this.update(exchange, { error: 'Unable to refresh market data. Check your connection and try again.' });
+      this.update(exchange, { data: mergeExchangeResults(this.state.snapshots[exchange].data, results),
+        error: '', retryAt: this.cooldowns[exchange] });
+    } catch (error) {
+      if (!controller.signal.aborted && generation === this.generation) {
+        this.cooldowns[exchange] = error instanceof MarketDataError ? error.retryAt ?? 0 : 0;
+        this.update(exchange, {
+          error: error instanceof MarketDataError ? error.message : 'Unable to refresh market data. Check your connection and try again.',
+          retryAt: this.cooldowns[exchange],
+        });
+      }
     } finally {
       if (generation === this.generation) { this.controller = null; this.update(exchange, { loading: false }); }
     }

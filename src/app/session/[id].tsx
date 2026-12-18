@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CheckInForm } from '@/components/CoachUI';
-import { savePostSessionCheckIn } from '@/db/database';
+import { savePostSessionCheckIn } from '@/db/journal';
 import { FlatList, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTrades } from '@/hooks/useTrades';

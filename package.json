@@ -36,7 +36,11 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/*.cjs"
+    "test": "node --test tests/*.cjs",
+    "demo:start": "node scripts/local.cjs start",
+    "demo:stop": "node scripts/local.cjs stop",
+    "demo:rehearse": "node scripts/local.cjs rehearse",
+    "demo:test": "node scripts/test-api.cjs"
   },
   "private": true
 }

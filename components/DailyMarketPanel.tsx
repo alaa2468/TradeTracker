@@ -73,6 +73,6 @@ export function DailyMarketPanel({ category }: { category: 'Gold' | 'Forex' }) {
       {category === 'Gold' && <Text style={ui.muted}>Completed UTC days only. Daily averages are distinct from spot prices and daily closes. History needs the optional backend’s free Gold API key; no key belongs in the mobile app.</Text>}
     </View>
     {category === 'Forex' && <AnalysisPanel key={pair} market={{ source: 'frankfurter', pair }} />}
-    <Text style={ui.muted}>Source: {details.source}. All requests use public market data; your journal and coaching data remain on your device.</Text>
+    <Text style={ui.muted}>Source: {details.source}. All requests use public market data; market providers never receive your journal or check-ins.</Text>
   </ScrollView>;
 }

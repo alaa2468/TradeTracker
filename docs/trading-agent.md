@@ -1,5 +1,7 @@
 # Trading Agent stages
 
+The [Express run and demo guide](express-backend.md) covers the current local backend. The stages below describe the original implementation.
+
 ## Current free market extension
 
 The Agent now has **Crypto / Gold / Forex** categories. Crypto uses its original panel and adapters. Gold uses Gold API spot snapshots plus optional backend-provided daily averages. Forex uses Frankfurter daily reference rates for EUR/USD, USD/EUR, GBP/USD and USD/JPY; USD/EUR is explicitly inverse-derived from EUR/USD. No Twelve Data or Alpha Vantage integration is enabled. Gold history is a standalone free-compatible Cloudflare Worker with a server-only key and a SQLite-backed Durable Object for global caching/quota protection. A separate MarketAnalysis Durable Object now provides the optional genuine online AI integration. See [ai-testing.md](ai-testing.md) for activation, provider eligibility, indicators, limits and testing.

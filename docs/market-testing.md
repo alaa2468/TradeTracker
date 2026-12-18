@@ -1,5 +1,7 @@
 # TradeTrack market MVP: run and test
 
+For the local Express backend, use the [Express run and demo guide](express-backend.md). The Worker commands below apply to the legacy setup.
+
 ## What works without accounts or keys
 
 Crypto keeps the existing Binance and Kraken prices and hourly charts. Gold adds XAU/USD spot snapshots from Gold API, in USD per troy ounce. Forex adds EUR/USD, USD/EUR, GBP/USD and USD/JPY from Frankfurter's blended daily reference rates. Forex charts show daily observations, not hourly candles or live trading prices.
@@ -13,7 +15,7 @@ Gold daily history is implemented but requires the optional hosted backend below
 1. Open Terminal in the TradeTrack project folder. If necessary run:
 
    ```sh
-   cd /Users/alaa/Documents/Student/MSA/TradeTrack
+   cd "$(git rev-parse --show-toplevel)"
    ```
 
 2. Existing dependencies are already installed in this workspace. On a fresh copy run `npm ci` first.
